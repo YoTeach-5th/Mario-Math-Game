@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Math Mario Adventure — Ms. Gamal's GEMDAS Quest</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,sans-serif;background:#FFF8E1;min-height:100vh;padding:0.5rem 0;}
+#app{max-width:680px;margin:0 auto;width:100%;}
+#screen-start,#screen-game,#screen-midlb,#screen-win,#screen-lb{display:none;}
+#screen-start.active,#screen-game.active,#screen-midlb.active,#screen-win.active,#screen-lb.active{display:block;}
+.title-bar{text-align:center;padding:.75rem 0 .25rem;font-size:22px;font-weight:500;color:#D84315;}
+.start-card{background:#FFF8E1;border:2px solid #FFB300;border-radius:16px;padding:1.25rem;max-width:500px;margin:0 auto;}
+.start-card label{font-size:13px;font-weight:500;color:#BF360C;display:block;margin-bottom:4px;}
+.start-card input,.start-card select{width:100%;margin-bottom:10px;font-size:15px;padding:8px;border:1px solid #ccc;border-radius:8px;}
+.go-btn{width:100%;background:#E53935;color:#fff;border:none;border-radius:10px;padding:10px;font-size:16px;font-weight:500;cursor:pointer;}
+.go-btn:hover{background:#B71C1C;}
+.fairy-welcome{display:flex;align-items:flex-start;gap:12px;background:#F3E5F5;border:2px solid #CE93D8;border-radius:14px;padding:12px;margin-bottom:14px;}
+.fairy-bubble{font-size:13px;color:#4A148C;line-height:1.5;}
+.fairy-bubble strong{font-size:14px;display:block;margin-bottom:3px;color:#6A1B9A;}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:0 .25rem .4rem;font-size:12px;color:#666;flex-wrap:wrap;gap:4px;}
+.hud span{font-weight:500;color:#111;}
+.hud-pill{background:#E8F5E9;border:1px solid #66BB6A;border-radius:20px;padding:1px 8px;font-size:11px;color:#1B5E20;}
+.hud-bonus{background:#FFF9C4;border:1px solid #FFD600;border-radius:20px;padding:1px 8px;font-size:11px;color:#F57F17;}
+.canvas-wrap{position:relative;width:100%;height:290px;overflow:hidden;border-radius:14px;border:2px solid #FFB300;cursor:default;}
+.ground{position:absolute;bottom:0;left:0;right:0;height:54px;background:#8D6E63;border-top:5px solid #6D4C41;}
+.grass-strip{position:absolute;bottom:49px;left:0;right:0;height:8px;background:#4CAF50;}
+.stair-plat{position:absolute;background:#8D6E63;border-top:4px solid #5D4037;border-radius:2px;}
+.mov-plat{position:absolute;background:#5D4037;border-top:4px solid #FF8F00;border-radius:3px;z-index:2;}
+#mario-el{position:absolute;width:34px;height:46px;z-index:6;}
+#castle-el{position:absolute;right:10px;bottom:54px;width:64px;height:88px;background:#9E9E9E;border:2px solid #616161;border-radius:3px;z-index:3;}
+.crenels{display:flex;gap:6px;justify-content:center;background:#9E9E9E;border:2px solid #616161;padding:2px 3px;margin-top:-2px;}
+.crenel{width:12px;height:11px;background:#757575;border-radius:2px;}
+.castle-door{width:20px;height:30px;background:#5D4037;margin:auto;border-radius:3px 3px 0 0;}
+#princess-el{position:absolute;right:19px;font-size:19px;animation:pfloat 1.4s ease-in-out infinite alternate;z-index:4;}
+@keyframes pfloat{from{transform:translateY(0);}to{transform:translateY(-5px);}}
+#barrier-el{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;z-index:5;transition:opacity .4s,transform .4s;}
+.bblock{width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid rgba(0,0,0,.2);}
+.goomba-el{position:absolute;z-index:4;}
+.bonus-star-el{position:absolute;z-index:7;cursor:pointer;font-size:22px;animation:bob 1s ease-in-out infinite alternate;}
+@keyframes bob{from{transform:translateY(0) rotate(-10deg);}to{transform:translateY(-7px) rotate(10deg);}}
+.stars-wrap{position:absolute;top:0;left:0;right:0;pointer-events:none;z-index:9;}
+.star-pop{position:absolute;font-size:18px;animation:spop .9s forwards;pointer-events:none;}
+@keyframes spop{from{opacity:1;transform:translateY(0) scale(1);}to{opacity:0;transform:translateY(-55px) scale(1.5);}}
+.fairy-guide{position:absolute;z-index:10;pointer-events:none;transition:opacity .5s;}
+.fairy-speech{position:absolute;background:#F3E5F5;border:2px solid #CE93D8;border-radius:10px;padding:5px 9px;font-size:11px;color:#4A148C;z-index:11;pointer-events:none;max-width:180px;line-height:1.4;}
+.math-card{background:#fff;border:2px solid #FFB300;border-radius:14px;padding:.75rem 1rem;margin:.5rem .25rem 0;}
+.level-badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-size:12px;margin-bottom:6px;border:1.5px solid;}
+.problem-line{font-size:22px;font-weight:500;color:#BF360C;text-align:center;letter-spacing:1px;margin-bottom:3px;}
+.step-hint{font-size:11px;color:#666;text-align:center;margin-bottom:8px;}
+.ans-row{display:flex;gap:8px;}
+.ans-row input{flex:1;text-align:center;font-size:17px;padding:6px;border:1px solid #ccc;border-radius:8px;}
+.ans-btn{padding:5px 18px;background:#E53935;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;}
+.ans-btn:hover{background:#B71C1C;}
+#feedback-box{min-height:24px;text-align:center;font-size:13px;font-weight:500;margin-top:6px;border-radius:8px;padding:3px 8px;}
+.fb-correct{background:#E8F5E9;color:#1B5E20;}
+.fb-wrong{background:#FFF3E0;color:#E65100;}
+#hint-reveal{font-size:12px;color:#1565C0;text-align:center;cursor:pointer;margin-top:3px;text-decoration:underline;}
+#hint-box{display:none;font-size:12px;background:#E3F2FD;border:1px solid #90CAF9;border-radius:8px;padding:5px 9px;color:#0D47A1;margin-top:5px;text-align:center;}
+.q-tracker{display:flex;align-items:center;gap:6px;padding:5px .75rem 0;flex-wrap:wrap;}
+.q-counter{font-size:12px;font-weight:500;color:#666;margin-left:auto;}
+.q-dot{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid rgba(0,0,0,.15);transition:all .3s;}
+.q-dot.done{background:#E8F5E9;border-color:#66BB6A;}
+.q-dot.active{background:#FFF3E0;border-color:#FF8F00;animation:pulse .8s ease-in-out infinite alternate;}
+.q-dot.locked{background:#FFEBEE;border-color:#EF9A9A;}
+@keyframes pulse{from{transform:scale(1);}to{transform:scale(1.08);}}
+.modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;}
+.modal-box{background:#FFF9C4;border:3px solid #FFD600;border-radius:16px;padding:1.25rem 1.5rem;text-align:center;min-width:220px;max-width:280px;}
+.modal-box h3{font-size:15px;font-weight:500;color:#BF360C;margin-bottom:4px;}
+.modal-box p{font-size:12px;color:#555;margin-bottom:8px;line-height:1.4;}
+.modal-prob{font-size:19px;font-weight:500;color:#BF360C;margin-bottom:10px;}
+.modal-row{display:flex;gap:8px;justify-content:center;}
+.modal-row input{width:85px;text-align:center;font-size:16px;padding:5px;border:1px solid #ccc;border-radius:8px;}
+.modal-row button{padding:5px 14px;background:#FFB300;color:#5D4037;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;}
+.goomba-modal-box{background:#FFF3E0;border:3px solid #FF8F00;}
+.goomba-modal-box h3{color:#E65100;}
+.goomba-tip{font-size:11px;background:#E8F5E9;border:1px solid #81C784;border-radius:8px;padding:5px 8px;color:#1B5E20;margin-top:6px;text-align:left;}
+.midlb-card{background:#fff;border:2px solid #7E57C2;border-radius:14px;padding:1rem 1.25rem;margin:.5rem .25rem;}
+.midlb-card h2{font-size:16px;font-weight:500;color:#4527A0;margin-bottom:.5rem;text-align:center;}
+.midlb-complete{background:#E8F5E9;border:2px solid #66BB6A;border-radius:10px;padding:.6rem 1rem;margin-bottom:.75rem;text-align:center;font-size:13px;color:#1B5E20;font-weight:500;}
+.lb-row{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:.5px solid #eee;font-size:13px;}
+.lb-row.highlight{background:#FFF9C4;border-radius:8px;padding:5px 6px;}
+.lb-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;}
+.lb-m1{background:#FFD600;color:#5D4037;}.lb-m2{background:#B0BEC5;color:#263238;}.lb-m3{background:#FFAB40;color:#4E342E;}.lb-mn{background:#EDE7F6;color:#4527A0;}
+.lb-name{flex:1;color:#111;}
+.lb-cls{font-size:11px;color:#666;}
+.lb-score{font-weight:500;color:#2E7D32;}
+.continue-btn{width:100%;margin-top:10px;background:#E53935;color:#fff;border:none;border-radius:8px;padding:10px;font-size:15px;font-weight:500;cursor:pointer;}
+.continue-btn:hover{background:#B71C1C;}
+.win-card{background:#FFF8E1;border:3px solid #FFD600;border-radius:16px;padding:1.5rem;margin:.5rem .25rem;text-align:center;position:relative;overflow:hidden;}
+.win-emoji{font-size:52px;margin-bottom:.4rem;}
+.win-title{font-size:20px;font-weight:500;color:#D84315;margin-bottom:.25rem;}
+.win-sub{font-size:13px;color:#5D4037;margin-bottom:.75rem;line-height:1.6;}
+.score-big{font-size:32px;font-weight:500;color:#2E7D32;margin:.2rem 0 1rem;}
+.ribbon{display:inline-block;background:#FFD600;color:#BF360C;font-size:13px;font-weight:500;border-radius:20px;padding:3px 16px;margin-bottom:.6rem;border:2px solid #FF8F00;}
+.stars-row-win{display:flex;justify-content:center;gap:6px;font-size:20px;margin-bottom:.5rem;animation:wbounce 1.2s ease-in-out infinite alternate;}
+@keyframes wbounce{from{transform:translateY(0);}to{transform:translateY(-5px);}}
+.win-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.win-btn{padding:7px 20px;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;border:none;}
+.btn-green{background:#4CAF50;color:#fff;}.btn-green:hover{background:#2E7D32;}
+.btn-blue{background:#1976D2;color:#fff;}.btn-blue:hover{background:#0D47A1;}
+.confetti-p{position:absolute;width:9px;height:9px;border-radius:2px;animation:cfall linear forwards;pointer-events:none;}
+@keyframes cfall{0%{opacity:1;transform:translateY(-20px) rotate(0);}100%{opacity:0;transform:translateY(340px) rotate(720deg);}}
+.lb-back{width:100%;margin-top:10px;background:#7E57C2;color:#fff;border:none;border-radius:8px;padding:8px;font-size:14px;cursor:pointer;}
+.lb-back:hover{background:#4527A0;}
+@keyframes dizzy{0%{transform:rotate(-8deg) translateX(-3px);}50%{transform:rotate(8deg) translateX(3px);}100%{transform:rotate(-8deg) translateX(-3px);}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="screen-start" class="active">
+  <div class="title-bar">🍄 Math Mario Adventure!</div>
+  <div class="start-card">
+    <div class="fairy-welcome">
+      <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;"><ellipse cx="14" cy="28" rx="9" ry="5" fill="#F8BBD0" opacity=".85"/><ellipse cx="42" cy="28" rx="9" ry="5" fill="#F8BBD0" opacity=".85"/><circle cx="28" cy="20" r="12" fill="#FFCC80"/><ellipse cx="28" cy="19" rx="6" ry="5" fill="#F3E5F5"/><circle cx="24" cy="18" r="1.5" fill="#4A148C"/><circle cx="32" cy="18" r="1.5" fill="#4A148C"/><ellipse cx="28" cy="22" rx="2.5" ry="1.2" fill="#F48FB1"/><rect x="21" y="9" width="14" height="5" fill="#AB47BC" rx="2"/><rect x="25" y="6" width="6" height="5" fill="#AB47BC" rx="2"/><circle cx="36" cy="10" r="3" fill="#FFD600"/><circle cx="20" cy="10" r="3" fill="#FFD600"/><rect x="22" y="31" width="12" height="14" fill="#CE93D8" rx="3"/><rect x="18" y="33" width="5" height="9" fill="#FFCC80" rx="2"/><rect x="33" y="33" width="5" height="9" fill="#FFCC80" rx="2"/><rect x="36" y="31" width="3" height="14" fill="#FFD600" rx="1"/><circle cx="37.5" cy="43" r="4" fill="#FFD600" opacity=".9"/></svg>
+      <div class="fairy-bubble">
+        <strong>✨ Ms. Gamal says:</strong>
+        Welcome, brave mathematician! I'm Ms. Gamal, your fairy math guide! 🧚<br>
+        6 levels of adventure await — solve every problem to rescue Princess Peach!<br>
+        <em style="color:#7B1FA2;">Remember: GEMDAS is your superpower! Watch out for Goombas! ⭐</em>
+      </div>
+    </div>
+    <label>What's your name? (get creative! 🎨)</label>
+    <input type="text" id="name-input" placeholder="e.g. MathWizard3000, StarNova, Dragonfire..." maxlength="24"/>
+    <label>Your class</label>
+    <select id="class-input">
+      <option value="">-- Pick your class --</option>
+      <option value="501">501</option><option value="502">502</option><option value="503">503</option>
+    </select>
+    <button class="go-btn" onclick="startGame()">Let's Go! 🚀</button>
+    <div style="text-align:center;margin-top:8px;">
+      <span style="font-size:12px;color:#666;cursor:pointer;text-decoration:underline;" onclick="showFinalLB()">View leaderboard 🏆</span>
+    </div>
+  </div>
+</div>
+
+<div id="screen-game">
+  <div class="hud">
+    <div>🧚 <span id="hud-name">—</span> &nbsp;<span class="hud-pill" id="hud-class"></span></div>
+    <div><span class="hud-bonus">⭐ <span id="hud-bonus">0</span></span> &nbsp; Score: <span id="hud-score">0</span> &nbsp;| Lv <span id="hud-level">1</span>/6</div>
+  </div>
+  <div class="canvas-wrap" id="canvas-wrap" onclick="canvasClick(event)">
+    <div id="sky-el" style="position:absolute;inset:0;background:#87CEEB;"></div>
+    <div id="clouds-el" style="position:absolute;inset:0;pointer-events:none;"></div>
+    <div id="trees-el" style="position:absolute;inset:0;pointer-events:none;"></div>
+    <div class="grass-strip"></div>
+    <div class="ground"></div>
+    <div id="stairs-el"></div>
+    <div id="movplat-el"></div>
+    <div id="mario-el"></div>
+    <div id="barrier-el"></div>
+    <div id="castle-el"><div class="crenels"><div class="crenel"></div><div class="crenel"></div><div class="crenel"></div></div><div class="castle-door"></div></div>
+    <div id="princess-el">👸</div>
+    <div class="stars-wrap" id="stars-wrap"></div>
+    <div id="fairy-guide-el" class="fairy-guide" style="opacity:0;"></div>
+    <div id="fairy-speech-el" class="fairy-speech" style="display:none;"></div>
+    <div id="bonus-modal" style="display:none;" class="modal-overlay">
+      <div class="modal-box">
+        <h3>⭐ Bonus Star!</h3>
+        <p>Solve for +50 bonus points!</p>
+        <div class="modal-prob" id="bonus-prob-text"></div>
+        <div class="modal-row"><input type="number" id="bonus-ans" placeholder="?"/><button onclick="checkBonus()">Grab it!</button></div>
+        <div id="bonus-feedback" style="font-size:12px;margin-top:6px;min-height:16px;color:#BF360C;"></div>
+      </div>
+    </div>
+    <div id="goomba-modal" style="display:none;" class="modal-overlay">
+      <div class="modal-box goomba-modal-box">
+        <h3 id="goomba-funny"></h3>
+        <p id="goomba-desc"></p>
+        <div class="goomba-tip" id="goomba-tip"></div>
+        <button onclick="dismissGoomba()" style="margin-top:10px;padding:5px 18px;background:#E65100;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;">Back to it! 💪</button>
+      </div>
+    </div>
+  </div>
+  <div class="q-tracker" id="q-tracker">
+    <span class="q-counter" id="q-counter">0 of 5 done</span>
+  </div>
+  <div class="math-card">
+    <div class="level-badge" id="level-badge">Level 1</div>
+    <div class="problem-line" id="problem-line"></div>
+    <div class="step-hint" id="step-hint"></div>
+    <div class="ans-row"><input type="number" id="ans-input" placeholder="Your answer"/><button class="ans-btn" onclick="checkAnswer()">Go! ✓</button></div>
+    <div id="feedback-box"></div>
+    <div id="hint-reveal" onclick="toggleHint()">Need a hint? 💡</div>
+    <div id="hint-box"></div>
+  </div>
+</div>
+
+<div id="screen-midlb">
+  <div class="title-bar">🎊 Level Complete!</div>
+  <div class="midlb-card">
+    <div class="midlb-complete" id="midlb-complete"></div>
+    <h2>🏆 Leaderboard — All Classes</h2>
+    <div id="midlb-list"></div>
+    <button class="continue-btn" onclick="continueToNextLevel()">Continue to Level <span id="next-level-num">2</span> ➜</button>
+  </div>
+</div>
+
+<div id="screen-win">
+  <div class="win-card" id="win-card-inner">
+    <div class="win-emoji">👸🎉</div>
+    <div class="stars-row-win">⭐⭐⭐⭐⭐⭐</div>
+    <div class="ribbon">🏆 All 6 Levels Complete!</div>
+    <div class="win-title" id="win-title">Hooray!</div>
+    <svg width="64" height="64" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg" style="margin:.4rem 0;"><ellipse cx="14" cy="28" rx="9" ry="5" fill="#F8BBD0" opacity=".85"/><ellipse cx="42" cy="28" rx="9" ry="5" fill="#F8BBD0" opacity=".85"/><circle cx="28" cy="20" r="12" fill="#FFCC80"/><ellipse cx="28" cy="19" rx="6" ry="5" fill="#F3E5F5"/><circle cx="24" cy="18" r="1.5" fill="#4A148C"/><circle cx="32" cy="18" r="1.5" fill="#4A148C"/><ellipse cx="28" cy="22" rx="2.5" ry="1.2" fill="#F48FB1"/><rect x="21" y="9" width="14" height="5" fill="#AB47BC" rx="2"/><rect x="25" y="6" width="6" height="5" fill="#AB47BC" rx="2"/><circle cx="36" cy="10" r="3" fill="#FFD600"/><circle cx="20" cy="10" r="3" fill="#FFD600"/><rect x="22" y="31" width="12" height="14" fill="#CE93D8" rx="3"/><rect x="18" y="33" width="5" height="9" fill="#FFCC80" rx="2"/><rect x="33" y="33" width="5" height="9" fill="#FFCC80" rx="2"/><rect x="36" y="31" width="3" height="14" fill="#FFD600" rx="1"/><circle cx="37.5" cy="43" r="4" fill="#FFD600" opacity=".9"/></svg>
+    <div class="win-sub" id="win-sub"></div>
+    <div class="score-big" id="win-score"></div>
+    <div class="win-btns">
+      <button class="win-btn btn-green" onclick="playAgain()">Play again 🍄</button>
+      <button class="win-btn btn-blue" onclick="showFinalLB()">Full Leaderboard 🏆</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-lb">
+  <div class="title-bar">🏆 Hall of Fame — All Classes</div>
+  <div class="midlb-card">
+    <h2>Top Math Heroes (Classes 501, 502 &amp; 503)</h2>
+    <div id="finallb-list"></div>
+    <button class="lb-back" onclick="backToStart()">Back to start 🍄</button>
+  </div>
+</div>
+
+</div>
+<script>
+const LEVELS=[
+  {name:"Level 1 — Multiply first!",color:"#E3F2FD",border:"#42A5F5",tc:"#0D47A1",sky:"#87CEEB",obstacles:0,movPlats:0,starFreq:14000,
+   problems:[
+    {expr:"2 + 3 × 4",ans:14,hint:"3×4=12 first, then +2 = 14",step:"× before +"},
+    {expr:"10 − 2 × 3",ans:4,hint:"2×3=6 first, then 10−6 = 4",step:"× before −"},
+    {expr:"8 ÷ 2 + 5",ans:9,hint:"8÷2=4 first, then +5 = 9",step:"÷ before +"},
+    {expr:"6 × 2 − 4",ans:8,hint:"6×2=12 first, then −4 = 8",step:"× before −"},
+    {expr:"15 − 3 × 4",ans:3,hint:"3×4=12 first, then 15−12=3",step:"× before −"},
+  ]},
+  {name:"Level 2 — Groupings!",color:"#F3E5F5",border:"#AB47BC",tc:"#4A148C",sky:"#C5CAE9",obstacles:1,movPlats:0,starFreq:12000,
+   problems:[
+    {expr:"(4 + 2) × 3",ans:18,hint:"4+2=6 in grouping, then 6×3=18",step:"Groupings first, then ×"},
+    {expr:"(10 − 4) ÷ 2",ans:3,hint:"10−4=6 in grouping, then 6÷2=3",step:"Groupings first, then ÷"},
+    {expr:"5 × (3 + 1)",ans:20,hint:"3+1=4 in grouping, then 5×4=20",step:"Groupings first, then ×"},
+    {expr:"(8 + 4) ÷ 3",ans:4,hint:"8+4=12, then 12÷3=4",step:"Groupings first, then ÷"},
+    {expr:"(7 − 2) × (1 + 3)",ans:20,hint:"(7−2)=5, (1+3)=4, 5×4=20",step:"Both groupings first!"},
+  ]},
+  {name:"Level 3 — Exponents!",color:"#E8F5E9",border:"#66BB6A",tc:"#1B5E20",sky:"#B2EBF2",obstacles:2,movPlats:1,starFreq:11000,
+   problems:[
+    {expr:"3² + 1",ans:10,hint:"3²=9 first, then +1=10",step:"Exponents before +"},
+    {expr:"2³ − 4",ans:4,hint:"2³=8 first, then −4=4",step:"Exponents before −"},
+    {expr:"4² ÷ 4",ans:4,hint:"4²=16, then 16÷4=4",step:"Exponents before ÷"},
+    {expr:"2 + 3²",ans:11,hint:"3²=9 first, then 2+9=11",step:"Exponents before +"},
+    {expr:"(2 + 1)²",ans:9,hint:"Grouping: 2+1=3 first, then 3²=9",step:"Grouping then exponent"},
+  ]},
+  {name:"Level 4 — Full GEMDAS!",color:"#FFF3E0",border:"#FFA726",tc:"#BF360C",sky:"#FFE0B2",obstacles:3,movPlats:2,starFreq:10000,
+   problems:[
+    {expr:"3² + 6 ÷ 2",ans:12,hint:"3²=9, 6÷2=3, then 9+3=12",step:"Exp → ÷ → +"},
+    {expr:"(5+3)² ÷ 8",ans:8,hint:"(5+3)=8, 8²=64, 64÷8=8",step:"Grouping → exp → ÷"},
+    {expr:"2 × 3² − 4",ans:14,hint:"3²=9, 2×9=18, −4=14",step:"Exp → × → −"},
+    {expr:"4 + 2 × (3+1)²",ans:36,hint:"(3+1)=4, 4²=16, 2×16=32, +4=36",step:"Grouping → exp → × → +"},
+    {expr:"(2²+1) × 3",ans:15,hint:"2²=4, 4+1=5, 5×3=15",step:"Grouping inside: exp first"},
+  ]},
+  {name:"Level 5 — Nested Groupings!",color:"#FCE4EC",border:"#F06292",tc:"#880E4F",sky:"#F8BBD0",obstacles:3,movPlats:2,starFreq:9000,
+   problems:[
+    {expr:"((2+3) × 4)",ans:20,hint:"Inner grouping: 2+3=5, then 5×4=20",step:"Inner grouping first always"},
+    {expr:"((6−2) × 3) + 1",ans:13,hint:"6−2=4, 4×3=12, then +1=13",step:"Innermost grouping first"},
+    {expr:"2 × ((1+4) − 2)",ans:6,hint:"1+4=5, 5−2=3, then 2×3=6",step:"Inner grouping then ×"},
+    {expr:"((3²) + 1) × 2",ans:20,hint:"3²=9, 9+1=10, 10×2=20",step:"Exp inside grouping first"},
+    {expr:"((4+2) × (1+2))",ans:18,hint:"4+2=6, 1+2=3, 6×3=18",step:"Both inner groupings first"},
+  ]},
+  {name:"Level 6 — GEMDAS Gauntlet!",color:"#E8EAF6",border:"#7986CB",tc:"#1A237E",sky:"#CFD8DC",obstacles:4,movPlats:3,starFreq:8000,
+   problems:[
+    {expr:"2³ + (4×3) − 5",ans:15,hint:"2³=8, 4×3=12, 8+12−5=15",step:"Exp, grouping, then + −"},
+    {expr:"(3+2²) × (10÷5)",ans:14,hint:"2²=4, 3+4=7, 10÷5=2, 7×2=14",step:"Exp inside grouping, then ×"},
+    {expr:"5² − (3×4) + 1",ans:14,hint:"5²=25, 3×4=12, 25−12+1=14",step:"Exp, grouping, then − +"},
+    {expr:"((2+3)² − 5) ÷ 4",ans:5,hint:"2+3=5, 5²=25, 25−5=20, 20÷4=5",step:"Nested grouping, exp, ÷"},
+    {expr:"3 × 2² + (8−3)",ans:17,hint:"2²=4, 3×4=12, 8−3=5, 12+5=17",step:"Exp, ×, grouping, then +"},
+  ]}
+];
+
+const BONUS_PROBS=[
+  {expr:"4 × 3",ans:12},{expr:"15 ÷ 3",ans:5},{expr:"2 × 6",ans:12},
+  {expr:"18 ÷ 2",ans:9},{expr:"5 × 4",ans:20},{expr:"24 ÷ 4",ans:6},
+  {expr:"3 × 7",ans:21},{expr:"8 × 2",ans:16},{expr:"45 ÷ 5",ans:9}
+];
+const GOOMBA_MSGS=[
+  {funny:"Oops! A Goomba brain-blocked you! 🤪",desc:"That sneaky Goomba is trying to scramble your GEMDAS order! Don't let him win!",tip:"💡 GEMDAS tip: Always start with Groupings, then Exponents, before × ÷ + −!"},
+  {funny:"Boing! That Goomba slowed your brain down! 😵",desc:"Goombas hate math — they bumped you to mess up your thinking. Show them who's boss!",tip:"💡 GEMDAS tip: Multiplication and Division ALWAYS come before Addition and Subtraction!"},
+  {funny:"Whoa! Goomba attack! 🌀",desc:"That rascal Goomba jumped right in your way! He can't stop a GEMDAS hero though!",tip:"💡 GEMDAS tip: When you see groupings like (), solve what's inside FIRST — no exceptions!"},
+  {funny:"Oof! A Goomba got you! 😂",desc:"Goombas are jealous of your amazing GEMDAS skills! Shake it off and keep going!",tip:"💡 GEMDAS tip: Exponents like 3² come right after Groupings — before × ÷ + −!"},
+];
+const CHEERS=["Brilliant! 🌟 Ms. Gamal is so proud!","You're on FIRE! 🔥 Keep going!","GEMDAS master! ⭐ Amazing!","Incredible! 💫 You rock!","Ms. Gamal does a happy dance! 🧚✨","Math superhero! That's YOU! 🦸","Spectacular! 🎉 Almost there!","Outstanding! 🏆 Pure genius!"];
+const MARIO_STYLES=[["#E53935","#E53935","#1565C0"],["#7B1FA2","#7B1FA2","#004D40"],["#1565C0","#1565C0","#BF360C"],["#1B5E20","#1B5E20","#880E4F"],["#AD1457","#AD1457","#1A237E"],["#F57F17","#F57F17","#4A148C"]];
+const BARRIER_COLORS=["#E53935","#7B1FA2","#1976D2","#388E3C","#AD1457","#F57F17"];
+const GOOMBA_COLS=["#8D6E63","#6A1B9A","#1565C0","#2E7D32","#AD1457","#E65100"];
+const TREE_COLORS=[["#388E3C","#2E7D32"],["#1B5E20","#388E3C"],["#00695C","#004D40"],["#1565C0","#0D47A1"],["#6A1B9A","#4A148C"],["#37474F","#263238"]];
+
+let playerName="",playerClass="",curLevel=0,curProb=0,score=0,bonusScore=0;
+let jumping=false,stunned=false,goombaModalOpen=false,bonusModalOpen=false;
+let goombas=[],movingPlatforms=[],activeBonusStar=null,bonusCurrentProb=null;
+let gameLoopId=null,starTimerId=null,fairyTimerId=null;
+let marioX=22,marioBottom=54;
+let leaderboard=[];
+try{leaderboard=JSON.parse(localStorage.getItem("marioGamalGEMDAS")||"[]");}catch(e){}
+const saveLB=()=>{try{localStorage.setItem("marioGamalGEMDAS",JSON.stringify(leaderboard));}catch(e){}};
+const $=id=>document.getElementById(id);
+const show=s=>{["start","game","midlb","win","lb"].forEach(x=>$("screen-"+x).classList.remove("active"));$("screen-"+s).classList.add("active");};
+const GROUND=54,MARIO_W=34;
+const CW=()=>$("canvas-wrap").offsetWidth||600;
+const CH=()=>$("canvas-wrap").offsetHeight||290;
+
+function marioSVG(hat,shirt,pants){return `<svg viewBox="0 0 34 46" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="0" width="20" height="6" fill="${hat}" rx="2"/><rect x="5" y="6" width="24" height="14" fill="#FFCC80" rx="3"/><rect x="8" y="10" width="5" height="4" fill="#333"/><rect x="21" y="10" width="5" height="4" fill="#333"/><rect x="9" y="18" width="16" height="3" fill="#5D4037"/><rect x="3" y="21" width="28" height="13" fill="${shirt}" rx="2"/><rect x="9" y="21" width="16" height="7" fill="${pants}" rx="1"/><rect x="3" y="34" width="12" height="12" fill="${pants}" rx="3"/><rect x="19" y="34" width="12" height="12" fill="${pants}" rx="3"/><rect x="1" y="27" width="10" height="7" fill="#FFCC80" rx="2"/><rect x="23" y="27" width="10" height="7" fill="#FFCC80" rx="2"/></svg>`;}
+function fairySVG(sz=40){return `<svg width="${sz}" height="${sz}" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><ellipse cx="14" cy="28" rx="9" ry="5" fill="#F8BBD0" opacity=".85"/><ellipse cx="42" cy="28" rx="9" ry="5" fill="#F8BBD0" opacity=".85"/><circle cx="28" cy="20" r="12" fill="#FFCC80"/><ellipse cx="28" cy="19" rx="6" ry="5" fill="#F3E5F5"/><circle cx="24" cy="18" r="1.5" fill="#4A148C"/><circle cx="32" cy="18" r="1.5" fill="#4A148C"/><ellipse cx="28" cy="22" rx="2.5" ry="1.2" fill="#F48FB1"/><rect x="21" y="9" width="14" height="5" fill="#AB47BC" rx="2"/><rect x="25" y="6" width="6" height="5" fill="#AB47BC" rx="2"/><circle cx="36" cy="10" r="3" fill="#FFD600"/><circle cx="20" cy="10" r="3" fill="#FFD600"/><rect x="22" y="31" width="12" height="14" fill="#CE93D8" rx="3"/><rect x="18" y="33" width="5" height="9" fill="#FFCC80" rx="2"/><rect x="33" y="33" width="5" height="9" fill="#FFCC80" rx="2"/><rect x="36" y="31" width="3" height="14" fill="#FFD600" rx="1"/><circle cx="37.5" cy="43" r="4" fill="#FFD600" opacity=".9"/></svg>`;}
+function goombaSVG(col){return `<svg width="36" height="34" viewBox="0 0 36 34" xmlns="http://www.w3.org/2000/svg"><ellipse cx="18" cy="22" rx="16" ry="12" fill="${col}"/><ellipse cx="18" cy="17" rx="11" ry="9" fill="#FFCC80"/><circle cx="13" cy="15" r="2.5" fill="#333"/><circle cx="23" cy="15" r="2.5" fill="#333"/><circle cx="13.8" cy="14.2" r="1" fill="white"/><circle cx="23.8" cy="14.2" r="1" fill="white"/><path d="M13 20 Q18 23 23 20" stroke="#5D4037" stroke-width="1.5" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="28" rx="6" ry="4" fill="${col}"/><ellipse cx="27" cy="28" rx="6" ry="4" fill="${col}"/></svg>`;}
+function goombaStunSVG(col){return `<svg width="36" height="34" viewBox="0 0 36 34" xmlns="http://www.w3.org/2000/svg"><ellipse cx="18" cy="22" rx="16" ry="12" fill="${col}"/><ellipse cx="18" cy="17" rx="11" ry="9" fill="#FFCC80"/><text x="11" y="19" font-size="9" fill="#333">x</text><text x="19" y="19" font-size="9" fill="#333">x</text><path d="M13 21 Q18 19 23 21" stroke="#5D4037" stroke-width="1.5" fill="none" stroke-linecap="round"/><text x="4" y="10" font-size="10" fill="#FFD600">★</text><text x="23" y="8" font-size="10" fill="#FFD600">★</text><ellipse cx="9" cy="28" rx="6" ry="4" fill="${col}"/><ellipse cx="27" cy="28" rx="6" ry="4" fill="${col}"/></svg>`;}
+function treeSVG(tc,tc2,h){const tw=Math.round(h*.55),th=Math.round(h*.65),trunkW=Math.round(h*.16),trunkH=Math.round(h*.38),trunkX=Math.round((tw-trunkW)/2),tot=th+trunkH;return `<svg width="${tw}" height="${tot}" viewBox="0 0 ${tw} ${tot}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${Math.round(tw/2)}" cy="${Math.round(th*.55)}" rx="${Math.round(tw*.5)}" ry="${Math.round(th*.5)}" fill="${tc}"/><ellipse cx="${Math.round(tw/2)}" cy="${Math.round(th*.35)}" rx="${Math.round(tw*.38)}" ry="${Math.round(th*.38)}" fill="${tc2}"/><rect x="${trunkX}" y="${th}" width="${trunkW}" height="${trunkH}" fill="#5D4037" rx="2"/></svg>`;}
+
+function renderTrees(){
+  const el=$("trees-el");el.innerHTML="";
+  const cw=CW(),cols=TREE_COLORS[curLevel];
+  [0.07,0.21,0.37,0.53,0.68,0.81].forEach((pct,i)=>{
+    const h=52+Math.floor(Math.sin(i*1.7)*13);
+    const div=document.createElement("div");
+    div.style.cssText=`position:absolute;left:${Math.round(pct*cw)}px;bottom:${GROUND+8}px;`;
+    div.innerHTML=treeSVG(cols[0],cols[1],h);
+    el.appendChild(div);
+  });
+}
+function renderClouds(){
+  const el=$("clouds-el");el.innerHTML="";
+  [[60,22,68,22],[195,14,52,18],[340,28,75,20],[490,18,55,16],[565,40,44,14]].forEach(([x,y,w,h])=>{
+    const d=document.createElement("div");
+    d.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:white;border-radius:50px;opacity:.92;`;
+    el.appendChild(d);
+  });
+}
+function getStairDefs(){
+  const cw=CW(),ch=CH();
+  return Array.from({length:4},(_,i)=>({x:Math.round(cw*.1)+i*Math.round(cw*.13),y:ch-GROUND-16-i*26,w:72,h:14}));
+}
+function renderStairScene(){
+  document.querySelectorAll(".stair-plat").forEach(e=>e.remove());
+  const ch=CH(),wrap=$("canvas-wrap");
+  getStairDefs().forEach(s=>{
+    const d=document.createElement("div");d.className="stair-plat";
+    d.style.cssText=`width:${s.w}px;height:${s.h}px;left:${s.x}px;bottom:${ch-s.y-s.h}px;`;
+    wrap.appendChild(d);
+  });
+}
+function getMarioFloor(mx){
+  const ch=CH();let best=GROUND;
+  for(const s of getStairDefs()){if(mx+MARIO_W>s.x+4&&mx<s.x+s.w-4){const pb=ch-s.y-s.h;if(pb>best)best=pb;}}
+  for(const mp of movingPlatforms){if(mx+MARIO_W>mp.x+4&&mx<mp.x+mp.w-4){const pb=CH()-mp.y-mp.h;if(pb>best)best=pb;}}
+  return best;
+}
+function spawnMovingPlatforms(count){
+  $("movplat-el").innerHTML="";movingPlatforms=[];
+  const ch=CH(),wrap=$("movplat-el");
+  for(let i=0;i<count;i++){
+    const y=ch-150-i*35,startX=130+i*165,w=78,h=14;
+    const el=document.createElement("div");el.className="mov-plat";
+    el.style.cssText=`width:${w}px;height:${h}px;left:${startX}px;bottom:${ch-y-h}px;`;
+    wrap.appendChild(el);
+    movingPlatforms.push({el,x:startX,y,w,h,dir:1,speed:.85+i*.25,minX:55,maxX:CW()-155});
+  }
+}
+function spawnGoombas(count){
+  document.querySelectorAll(".goomba-el").forEach(e=>e.remove());
+  goombas=[];
+  const cw=CW(),wrap=$("canvas-wrap"),col=GOOMBA_COLS[curLevel];
+  for(let i=0;i<count;i++){
+    const zw=Math.max(1,Math.floor((cw-190)/Math.max(count,1)));
+    const sx=95+i*zw+Math.floor(Math.random()*Math.max(1,zw-45));
+    const el=document.createElement("div");el.className="goomba-el";
+    el.style.cssText=`left:${sx}px;bottom:${GROUND}px;width:36px;height:34px;`;
+    el.innerHTML=goombaSVG(col);wrap.appendChild(el);
+    goombas.push({el,x:sx,dir:1,speed:1.0+Math.random()*.7,stunTimer:0,col});
+  }
+}
+function buildQTracker(){
+  const tracker=$("q-tracker");tracker.innerHTML="";
+  const total=LEVELS[curLevel].problems.length;
+  for(let i=0;i<total;i++){
+    const d=document.createElement("div");
+    d.className="q-dot"+(i===0?" active":" locked");
+    d.id="qdot"+i;d.textContent=i===0?"?":"🔒";
+    tracker.appendChild(d);
+  }
+  const counter=document.createElement("span");
+  counter.className="q-counter";counter.id="q-counter";
+  counter.textContent=`0 of ${total} done`;
+  tracker.appendChild(counter);
+}
+function updateQTracker(solved){
+  const total=LEVELS[curLevel].problems.length;
+  for(let i=0;i<total;i++){
+    const d=$("qdot"+i);if(!d)continue;
+    if(i<solved){d.className="q-dot done";d.textContent="✔";}
+    else if(i===solved){d.className="q-dot active";d.textContent="?";}
+    else{d.className="q-dot locked";d.textContent="🔒";}
+  }
+  const c=$("q-counter");if(c)c.textContent=`${solved} of ${total} done`;
+}
+function scheduleNextStar(freq){
+  starTimerId=setTimeout(()=>{
+    if(!bonusModalOpen&&!goombaModalOpen)spawnBonusStar();
+    scheduleNextStar(freq);
+  },freq+Math.random()*3000);
+}
+function spawnBonusStar(){
+  if(activeBonusStar)return;
+  const wrap=$("canvas-wrap"),ch=CH();
+  const el=document.createElement("div");el.className="bonus-star-el";
+  const y=ch-GROUND-72-Math.floor(Math.random()*70);
+  el.style.cssText=`left:${CW()+20}px;bottom:${y}px;`;
+  el.textContent="⭐";wrap.appendChild(el);
+  activeBonusStar={el,x:CW()+20,y,speed:1.6};
+}
+function canvasClick(e){
+  if(!activeBonusStar||bonusModalOpen||goombaModalOpen)return;
+  const rect=$("canvas-wrap").getBoundingClientRect();
+  const cx=e.clientX-rect.left,cy=e.clientY-rect.top;
+  if(Math.abs(cx-activeBonusStar.x)<32&&Math.abs(cy-(CH()-activeBonusStar.y-11))<32)openBonusModal();
+}
+function openBonusModal(){
+  activeBonusStar.el.remove();activeBonusStar=null;bonusModalOpen=true;
+  bonusCurrentProb=BONUS_PROBS[Math.floor(Math.random()*BONUS_PROBS.length)];
+  $("bonus-prob-text").textContent=bonusCurrentProb.expr+" = ?";
+  $("bonus-feedback").textContent="";$("bonus-ans").value="";
+  $("bonus-modal").style.display="flex";
+  setTimeout(()=>$("bonus-ans").focus(),50);
+}
+function checkBonus(){
+  const val=parseInt($("bonus-ans").value);
+  if(isNaN(val)){$("bonus-feedback").textContent="Type a number!";return;}
+  if(val===bonusCurrentProb.ans){
+    bonusScore+=50;score+=50;
+    $("hud-score").textContent=score;$("hud-bonus").textContent=bonusScore;
+    $("bonus-modal").style.display="none";bonusModalOpen=false;
+    playSound("bonus");popStars(3);
+    showFairyMsg("⭐ Bonus +50 pts! You're AMAZING!",false);
+  } else {
+    $("bonus-feedback").textContent="Not quite! Try: "+bonusCurrentProb.expr;
+  }
+}
+function startGame(){
+  const n=$("name-input").value.trim();
+  if(!n){alert("Please enter your name!");return;}
+  const c=$("class-input").value;
+  if(!c){alert("Please pick your class!");return;}
+  playerName=n;playerClass=c;curLevel=0;curProb=0;score=0;bonusScore=0;
+  show("game");
+  $("hud-name").textContent=playerName;
+  $("hud-class").textContent="Class "+playerClass;
+  $("hud-score").textContent=0;$("hud-bonus").textContent=0;
+  initLevel();
+}
+function initLevel(){
+  clearGameLoops();stunned=false;jumping=false;goombaModalOpen=false;bonusModalOpen=false;
+  curProb=0;activeBonusStar=null;
+  document.querySelectorAll(".bonus-star-el,.goomba-el").forEach(e=>e.remove());
+  $("bonus-modal").style.display="none";$("goomba-modal").style.display="none";
+  const lv=LEVELS[curLevel];
+  $("sky-el").style.background=lv.sky;
+  $("hud-level").textContent=curLevel+1;
+  $("level-badge").textContent=lv.name;
+  $("level-badge").style.cssText=`background:${lv.color};border-color:${lv.border};color:${lv.tc};display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-size:12px;margin-bottom:6px;border:1.5px solid;`;
+  $("ans-input").value="";$("feedback-box").textContent="";$("feedback-box").className="";
+  $("hint-box").style.display="none";$("hint-reveal").style.display="block";
+  renderTrees();renderClouds();renderStairScene();
+  spawnMovingPlatforms(lv.movPlats);spawnGoombas(lv.obstacles);
+  buildQTracker();
+  const sf=getMarioFloor(22);marioX=22;marioBottom=sf;setMario(22,sf);
+  placeBarrier();placePrincess();showProblem();
+  gameLoopId=setInterval(gameLoop,40);
+  scheduleNextStar(lv.starFreq);
+  showFairyMsg("Welcome to "+lv.name+"! You've got this! ✨",true);
+}
+function clearGameLoops(){
+  if(gameLoopId){clearInterval(gameLoopId);gameLoopId=null;}
+  if(starTimerId){clearTimeout(starTimerId);starTimerId=null;}
+  if(fairyTimerId){clearTimeout(fairyTimerId);fairyTimerId=null;}
+}
+function setMario(x,bot){
+  marioX=x;marioBottom=bot;
+  const el=$("mario-el");
+  el.innerHTML=marioSVG(...MARIO_STYLES[curLevel]);
+  el.style.left=x+"px";el.style.bottom=bot+"px";el.style.animation="";
+}
+function placeBarrier(){
+  const cw=CW(),total=LEVELS[curLevel].problems.length;
+  const bx=Math.round(100+(cw-165)*(curProb/(total-1||1)));
+  const el=$("barrier-el"),col=BARRIER_COLORS[curLevel];
+  el.innerHTML=[0,1,2,3,4].map(()=>`<div class="bblock" style="background:${col};">🔒</div>`).join("");
+  el.style.left=bx+"px";el.style.bottom=GROUND+"px";
+  el.style.opacity="1";el.style.transform="translateY(0)";
+}
+function placePrincess(){$("princess-el").style.bottom=(GROUND+88+4)+"px";}
+function showProblem(){
+  const p=LEVELS[curLevel].problems[curProb];
+  $("problem-line").textContent=p.expr+" = ?";
+  $("step-hint").textContent="GEMDAS tip: "+p.step;
+  $("ans-input").value="";
+  $("feedback-box").textContent="";$("feedback-box").className="";
+  $("hint-box").style.display="none";$("hint-reveal").style.display="block";
+}
+function toggleHint(){
+  $("hint-box").textContent="💡 "+LEVELS[curLevel].problems[curProb].hint;
+  $("hint-box").style.display="block";$("hint-reveal").style.display="none";
+}
+function checkAnswer(){
+  if(stunned||goombaModalOpen||bonusModalOpen)return;
+  const val=parseInt($("ans-input").value);
+  const p=LEVELS[curLevel].problems[curProb];
+  const fb=$("feedback-box");
+  if(isNaN(val)){fb.textContent="Type a number first!";fb.className="fb-wrong";return;}
+  if(val===p.ans){
+    fb.textContent="Correct! Mario moves! 🌟";fb.className="fb-correct";
+    score+=100+(curLevel*50);$("hud-score").textContent=score;
+    playSound("correct");popStars(3);
+    showFairyMsg(CHEERS[Math.floor(Math.random()*CHEERS.length)],false);
+    const solvedNow=curProb+1;updateQTracker(solvedNow);
+    $("barrier-el").style.opacity="0";$("barrier-el").style.transform="translateY(-14px)";
+    setTimeout(()=>{
+      const cw=CW(),total=LEVELS[curLevel].problems.length,nextP=curProb+1;
+      const isLast=nextP>=total;
+      const targetX=isLast?cw-110:Math.round(100+(cw-165)*(nextP/(total-1||1)))-17;
+      const destBot=getMarioFloor(targetX);
+      animJump(marioX,marioBottom,targetX,destBot,()=>{
+        curProb++;
+        if(curProb>=LEVELS[curLevel].problems.length){
+          if(curLevel>=LEVELS.length-1)finalWin(); else showMidLB();
+        } else {placeBarrier();showProblem();}
+      });
+    },500);
+  } else {
+    fb.textContent="Almost! Try again — check the hint! 🤔";fb.className="fb-wrong";
+    playSound("wrong");
+    $("ans-input").style.outline="2px solid #E53935";
+    setTimeout(()=>$("ans-input").style.outline="",700);
+  }
+}
+function animJump(fx,fb2,tx,tb,cb){
+  if(jumping)return;jumping=true;
+  const el=$("mario-el"),frames=32,dur=580,dx=(tx-fx)/frames;let f=0;
+  const iv=setInterval(()=>{
+    f++;const t=f/frames;
+    const nx=fx+dx*f,arc=Math.sin(t*Math.PI)*80,nb=fb2+(tb-fb2)*t+arc;
+    el.style.left=nx+"px";el.style.bottom=nb+"px";marioX=nx;marioBottom=nb;
+    if(f>=frames){clearInterval(iv);marioX=tx;marioBottom=tb;el.style.left=tx+"px";el.style.bottom=tb+"px";jumping=false;cb();}
+  },dur/frames);
+}
+function gameLoop(){
+  const cw=CW(),ch=CH();
+  if(!goombaModalOpen&&!bonusModalOpen){
+    goombas.forEach(g=>{
+      if(g.stunTimer>0){g.stunTimer--;if(g.stunTimer===0){g.el.innerHTML=goombaSVG(g.col);g.el.style.transform="";}return;}
+      g.x+=g.dir*g.speed;if(g.x<10||g.x>cw-100)g.dir*=-1;g.el.style.left=g.x+"px";
+      if(!jumping&&!stunned){const dist=Math.abs(g.x+18-(marioX+17));if(dist<26&&Math.abs(parseInt(g.el.style.bottom||GROUND)-marioBottom)<38)stunMario(g);}
+    });
+    movingPlatforms.forEach(mp=>{
+      mp.x+=mp.dir*mp.speed;if(mp.x<mp.minX||mp.x>mp.maxX)mp.dir*=-1;mp.el.style.left=mp.x+"px";
+      if(!jumping&&!stunned){
+        const mR=marioX+MARIO_W,mpR=mp.x+mp.w,mpTop=ch-mp.y-mp.h;
+        if(mR>mp.x+4&&marioX<mpR-4&&Math.abs(marioBottom-mpTop)<6){marioBottom=mpTop;$("mario-el").style.bottom=marioBottom+"px";marioX+=mp.dir*mp.speed;$("mario-el").style.left=marioX+"px";}
+      }
+    });
+  }
+  if(activeBonusStar){activeBonusStar.x-=activeBonusStar.speed;activeBonusStar.el.style.left=activeBonusStar.x+"px";if(activeBonusStar.x<-30){activeBonusStar.el.remove();activeBonusStar=null;}}
+}
+function stunMario(g){
+  if(stunned||goombaModalOpen)return;stunned=true;g.stunTimer=90;
+  g.el.innerHTML=goombaStunSVG(g.col);g.el.style.transform="rotate(12deg)";
+  const el=$("mario-el");el.style.animation="dizzy .14s infinite alternate";el.style.filter="hue-rotate(80deg) saturate(2)";
+  playSound("stun");
+  setTimeout(()=>{el.style.animation="";el.style.filter="";el.innerHTML=marioSVG(...MARIO_STYLES[curLevel]);stunned=false;showGoombaModal();},1200);
+}
+function showGoombaModal(){
+  goombaModalOpen=true;
+  const msg=GOOMBA_MSGS[Math.floor(Math.random()*GOOMBA_MSGS.length)];
+  $("goomba-funny").textContent=msg.funny;$("goomba-desc").textContent=msg.desc;$("goomba-tip").textContent=msg.tip;
+  $("goomba-modal").style.display="flex";
+}
+function dismissGoomba(){$("goomba-modal").style.display="none";goombaModalOpen=false;setTimeout(()=>$("ans-input").focus(),100);}
+function popStars(n){
+  const wrap=$("stars-wrap");
+  for(let i=0;i<n;i++){
+    const d=document.createElement("div");d.className="star-pop";d.textContent=["⭐","✨","🌟"][i%3];
+    d.style.left=(80+i*70+Math.random()*40)+"px";d.style.top=(50+Math.random()*60)+"px";d.style.animationDelay=(i*.15)+"s";
+    wrap.appendChild(d);setTimeout(()=>d.remove(),1100);
+  }
+}
+function showFairyMsg(msg){
+  const fe=$("fairy-guide-el"),fs=$("fairy-speech-el");
+  fe.innerHTML=fairySVG(40);fe.style.right="8px";fe.style.bottom=(GROUND+55)+"px";fe.style.opacity="1";
+  fs.textContent=msg;fs.style.right="54px";fs.style.bottom=(GROUND+70)+"px";fs.style.display="block";
+  if(fairyTimerId)clearTimeout(fairyTimerId);
+  fairyTimerId=setTimeout(()=>{fe.style.opacity="0";fs.style.display="none";},3600);
+}
+function playSound(type){
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
+    if(type==="correct"){o.type="square";o.frequency.setValueAtTime(523,ac.currentTime);o.frequency.setValueAtTime(659,ac.currentTime+.1);o.frequency.setValueAtTime(784,ac.currentTime+.2);g.gain.setValueAtTime(.13,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.5);o.start(ac.currentTime);o.stop(ac.currentTime+.5);}
+    else if(type==="stun"){o.type="sawtooth";o.frequency.setValueAtTime(300,ac.currentTime);o.frequency.setValueAtTime(150,ac.currentTime+.1);o.frequency.setValueAtTime(80,ac.currentTime+.2);g.gain.setValueAtTime(.1,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.35);o.start(ac.currentTime);o.stop(ac.currentTime+.35);}
+    else if(type==="bonus"){o.type="sine";o.frequency.setValueAtTime(784,ac.currentTime);o.frequency.setValueAtTime(1047,ac.currentTime+.1);o.frequency.setValueAtTime(1319,ac.currentTime+.2);g.gain.setValueAtTime(.13,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.5);o.start(ac.currentTime);o.stop(ac.currentTime+.5);}
+    else{o.type="sawtooth";o.frequency.setValueAtTime(200,ac.currentTime);o.frequency.setValueAtTime(140,ac.currentTime+.12);g.gain.setValueAtTime(.09,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.start(ac.currentTime);o.stop(ac.currentTime+.25);}
+  }catch(e){}
+}
+function playFanfare(){
+  try{const ac=new(window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type="square";o.frequency.value=f;g.gain.setValueAtTime(.11,ac.currentTime+i*.13);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.13+.22);o.start(ac.currentTime+i*.13);o.stop(ac.currentTime+i*.13+.25);});}catch(e){}
+}
+function renderLBRows(containerId,highlightName){
+  const el=$(containerId);
+  if(!leaderboard.length){el.innerHTML='<div style="text-align:center;color:#666;padding:.75rem;font-size:13px;">No scores yet — be the first! 🌟</div>';return;}
+  el.innerHTML=leaderboard.slice(0,10).map((e,i)=>{
+    const rc=i===0?"lb-m1":i===1?"lb-m2":i===2?"lb-m3":"lb-mn";
+    const rl=i===0?"🥇":i===1?"🥈":i===2?"🥉":`${i+1}`;
+    const hi=(highlightName&&e.name===highlightName)?" highlight":"";
+    return `<div class="lb-row${hi}"><div class="lb-rank ${rc}">${rl}</div><div class="lb-name">${e.name} <span class="lb-cls">Class ${e.cls}</span></div><div class="lb-score">${e.score} pts</div></div>`;
+  }).join("");
+}
+function showMidLB(){
+  clearGameLoops();
+  const bonus=(curLevel+1)*80;score+=bonus;$("hud-score").textContent=score;
+  leaderboard=leaderboard.filter(e=>!(e.name===playerName&&e.cls===playerClass&&e.mid));
+  leaderboard.push({name:playerName,cls:playerClass,score,mid:true,date:new Date().toLocaleDateString()});
+  leaderboard.sort((a,b)=>b.score-a.score);leaderboard=leaderboard.slice(0,20);
+  playFanfare();show("midlb");
+  $("midlb-complete").textContent=`🎊 Level ${curLevel+1} complete! +${bonus} bonus points! Ms. Gamal is dancing! 🧚✨`;
+  $("next-level-num").textContent=curLevel+2;
+  renderLBRows("midlb-list",playerName);
+}
+function continueToNextLevel(){leaderboard=leaderboard.filter(e=>!e.mid);curLevel++;show("game");initLevel();}
+function finalWin(){
+  clearGameLoops();
+  leaderboard=leaderboard.filter(e=>!(e.name===playerName&&e.cls===playerClass));
+  leaderboard.push({name:playerName,cls:playerClass,score,date:new Date().toLocaleDateString()});
+  leaderboard.sort((a,b)=>b.score-a.score);leaderboard=leaderboard.slice(0,20);saveLB();
+  show("win");
+  $("win-title").textContent="Hooray, "+playerName+"! You saved Princess Peach! 👸";
+  $("win-sub").innerHTML='Ms. Gamal says: <strong>"You are a TRUE GEMDAS champion across all 6 levels!</strong><br>I am SO incredibly proud of you! 🧚✨"';
+  $("win-score").textContent="Final score: "+score;
+  launchConfetti();playFanfare();
+}
+function launchConfetti(){
+  const card=$("win-card-inner");
+  const cols=["#FFD600","#E53935","#1976D2","#4CAF50","#AB47BC","#FF7043","#00BCD4","#F48FB1"];
+  for(let i=0;i<90;i++){
+    const p=document.createElement("div");p.className="confetti-p";
+    p.style.cssText=`left:${Math.random()*100}%;top:${-5-Math.random()*20}px;background:${cols[i%cols.length]};animation-duration:${1.3+Math.random()*1.6}s;animation-delay:${Math.random()*1.2}s;width:${7+Math.random()*8}px;height:${7+Math.random()*8}px;`;
+    card.appendChild(p);setTimeout(()=>{try{card.removeChild(p);}catch(e){}},4000);
+  }
+}
+function showFinalLB(){clearGameLoops();show("lb");renderLBRows("finallb-list",null);}
+function playAgain(){clearGameLoops();show("start");}
+function backToStart(){clearGameLoops();show("start");}
+$("ans-input").addEventListener("keydown",e=>{if(e.key==="Enter")checkAnswer();});
+$("bonus-ans").addEventListener("keydown",e=>{if(e.key==="Enter")checkBonus();});
+</script>
+</body>
+</html>
